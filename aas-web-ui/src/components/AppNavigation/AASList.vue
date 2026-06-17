@@ -3,98 +3,126 @@
         <v-card color="card" elevation="0">
             <!-- Title bar -->
             <template v-if="!singleAas">
-                <v-card-title>
-                    <v-row align="center">
-                        <v-col cols="auto" class="px-0">
-                            <v-tooltip open-delay="600" location="bottom" :disabled="isMobile">
-                                <template #activator="{ props }">
-                                    <v-btn
-                                        icon="mdi-reload"
-                                        variant="plain"
-                                        :loading="listLoading"
-                                        v-bind="props"
-                                        @click="initialize()">
-                                        <template #loader>
-                                            <span class="custom-loader"><v-icon light>mdi-cached</v-icon></span>
-                                        </template>
-                                    </v-btn>
-                                </template>
-                                <span>Reload AAS List</span>
-                            </v-tooltip>
-                        </v-col>
-                        <!-- AAS Search Field -->
-                        <v-col class="pl-0" :class="editMode || allowUploading ? 'pr-0' : 'pr-2'">
-                            <v-text-field
-                                variant="outlined"
-                                density="compact"
-                                hide-details
-                                label="Search for AAS..."
-                                clearable
-                                :placeholder="aasList.length.toString() + ' Shells'"
-                                persistent-placeholder
-                                @update:model-value="debouncedFilterAasList"></v-text-field>
-                        </v-col>
-                        <!-- Add AAS -->
-                        <v-col cols="auto" class="px-0">
-                            <v-menu v-if="editMode">
-                                <template #activator="{ props }">
-                                    <v-btn icon="mdi-dots-vertical" variant="plain" v-bind="props"></v-btn>
-                                </template>
-                                <v-sheet border>
-                                    <v-list density="compact" class="py-0">
-                                        <!-- Open Upload Dialog -->
-                                        <template v-if="allowUploading">
-                                            <v-tooltip
-                                                open-delay="600"
-                                                :location="editMode ? 'end' : 'bottom'"
-                                                :disabled="isMobile">
-                                                <template #activator="{ props }">
-                                                    <v-list-item
-                                                        prepend-icon="mdi-upload"
-                                                        slim
-                                                        v-bind="props"
-                                                        @click="uploadAASDialog = true">
-                                                        <template #prepend>
-                                                            <v-icon size="small">mdi-upload</v-icon>
-                                                        </template>
-                                                        Upload AAS
-                                                    </v-list-item>
-                                                </template>
-                                                <span>Upload AAS File to Environment</span>
-                                            </v-tooltip>
-                                            <v-divider></v-divider>
-                                        </template>
-                                        <!-- Open AAS create dialog -->
-                                        <v-tooltip open-delay="600" location="end">
-                                            <template #activator="{ props }">
-                                                <v-list-item slim v-bind="props" @click="openEditDialog(true)">
-                                                    <template #prepend>
-                                                        <v-icon size="small">mdi-plus</v-icon>
-                                                    </template>
-                                                    Create AAS
-                                                </v-list-item>
-                                            </template>
-                                            <span>Create a new AAS</span>
-                                        </v-tooltip>
-                                    </v-list>
-                                </v-sheet>
-                            </v-menu>
-                            <v-tooltip
-                                v-else-if="allowUploading"
-                                open-delay="600"
-                                :location="editMode ? 'end' : 'bottom'"
-                                :disabled="isMobile">
-                                <template #activator="{ props }">
-                                    <v-btn
-                                        icon="mdi-upload"
-                                        variant="plain"
-                                        v-bind="props"
-                                        @click="uploadAASDialog = true"></v-btn>
-                                </template>
-                                <span>Upload AAS File to Environment</span>
-                            </v-tooltip>
-                        </v-col>
-                    </v-row>
+                <v-card-title>  
+                    <v-row align="center">  
+                        <v-col cols="auto" class="px-0">  
+                            <!-- Back button when in expanded view -->  
+                            <v-tooltip v-if="isExpandedView" open-delay="600" location="bottom" :disabled="isMobile">  
+                                <template #activator="{ props }">  
+                                    <v-btn  
+                                        icon="mdi-arrow-left"  
+                                        variant="plain"  
+                                        v-bind="props"  
+                                        @click="collapseToFullList()">  
+                                    </v-btn>  
+                                </template>  
+                                <span>Back to full list</span>  
+                            </v-tooltip>  
+                
+                            <!-- Original reload button (hidden when expanded) -->  
+                            <v-tooltip v-else open-delay="600" location="bottom" :disabled="isMobile">  
+                                <template #activator="{ props }">  
+                                    <v-btn  
+                                        icon="mdi-reload"  
+                                        variant="plain"  
+                                        :loading="listLoading"  
+                                        v-bind="props"  
+                                        @click="initialize()">  
+                                        <template #loader>  
+                                            <span class="custom-loader"><v-icon light>mdi-cached</v-icon></span>  
+                                        </template>  
+                                    </v-btn>  
+                                </template>  
+                                <span>Reload AAS List</span>  
+                            </v-tooltip>  
+                        </v-col>  
+                
+                        <!-- Update search field or title based on view -->  
+                        <v-col class="pl-0" :class="editMode || allowUploading ? 'pr-0' : 'pr-2'">  
+                            <v-text-field  
+                                v-if="!isExpandedView"  
+                                variant="outlined"  
+                                density="compact"  
+                                hide-details  
+                                label="Search for AAS..."  
+                                clearable  
+                                :placeholder="aasList.length.toString() + ' Shells'"  
+                                persistent-placeholder  
+                                @update:model-value="debouncedFilterAasList"></v-text-field>  
+                            <div v-else class="text-h6 d-flex flex-wrap align-center">  
+                                <span>Instances of</span>  
+                                <v-tooltip open-delay="600" location="bottom">  
+                                    <template #activator="{ props }">  
+                                        <span v-bind="props" class="ml-2 text-truncate" style="max-width: 300px; word-wrap: break-word;">  
+                                            {{ getTypeDisplayName(expandedTypeId) }}  
+                                        </span>  
+                                    </template>  
+                                    <span>{{ expandedTypeId }}</span>  
+                                </v-tooltip>  
+                            </div>  
+                        </v-col>  
+                
+                        <!-- Add AAS (hidden when expanded) -->  
+                        <v-col v-if="!isExpandedView" cols="auto" class="px-0">  
+                            <v-menu v-if="editMode">  
+                                <template #activator="{ props }">  
+                                    <v-btn icon="mdi-dots-vertical" variant="plain" v-bind="props"></v-btn>  
+                                </template>  
+                                <v-sheet border>  
+                                    <v-list density="compact" class="py-0">  
+                                        <!-- Open Upload Dialog -->  
+                                        <template v-if="allowUploading">  
+                                            <v-tooltip  
+                                                open-delay="600"  
+                                                :location="editMode ? 'end' : 'bottom'"  
+                                                :disabled="isMobile">  
+                                                <template #activator="{ props }">  
+                                                    <v-list-item  
+                                                        prepend-icon="mdi-upload"  
+                                                        slim  
+                                                        v-bind="props"  
+                                                        @click="uploadAASDialog = true">  
+                                                        <template #prepend>  
+                                                            <v-icon size="small">mdi-upload</v-icon>  
+                                                        </template>  
+                                                        Upload AAS  
+                                                    </v-list-item>  
+                                                </template>  
+                                                <span>Upload AAS File to Environment</span>  
+                                            </v-tooltip>  
+                                            <v-divider></v-divider>  
+                                        </template>  
+                                        <!-- Open AAS create dialog -->  
+                                        <v-tooltip open-delay="600" location="end">  
+                                            <template #activator="{ props }">  
+                                                <v-list-item slim v-bind="props" @click="openEditDialog(true)">  
+                                                    <template #prepend>  
+                                                        <v-icon size="small">mdi-plus</v-icon>  
+                                                    </template>  
+                                                    Create AAS  
+                                                </v-list-item>  
+                                            </template>  
+                                            <span>Create a new AAS</span>  
+                                        </v-tooltip>  
+                                    </v-list>  
+                                </v-sheet>  
+                            </v-menu>  
+                            <v-tooltip  
+                                v-else-if="allowUploading"  
+                                open-delay="600"  
+                                :location="editMode ? 'end' : 'bottom'"  
+                                :disabled="isMobile">  
+                                <template #activator="{ props }">  
+                                    <v-btn  
+                                        icon="mdi-upload"  
+                                        variant="plain"  
+                                        v-bind="props"  
+                                        @click="uploadAASDialog = true"></v-btn>  
+                                </template>  
+                                <span>Upload AAS File to Environment</span>  
+                            </v-tooltip>  
+                        </v-col>  
+                    </v-row>  
                 </v-card-title>
                 <v-divider></v-divider>
             </template>
@@ -254,6 +282,16 @@
                                         </v-sheet>
                                     </v-menu>
                                     <template v-else>
+                                         <!-- Expand button for Type AAS -->  
+                                         <v-btn  
+                                            v-if="item.assetKind === 'Type' || item.assetInformation?.assetKind === 'Type'"  
+                                            icon="mdi-chevron-down"  
+                                            size="x-small"  
+                                            variant="plain"  
+                                            color="listItemText"  
+                                            class="ml-n2"  
+                                            style="z-index: 9000"  
+                                            @click.stop="expandType(item)"></v-btn>  
                                         <!-- Download AAS -->
                                         <v-btn
                                             v-if="aasRepoURL"
@@ -362,6 +400,8 @@
     const copyIcon = ref<string>('mdi-clipboard-file-outline');
     const instanceDialog = ref(false); // Variable to store if the Instance Creation Dialog should be shown
     const aasToInstantiate = ref({}); // Variable to store the AAS to be instantiated
+    const expandedTypeId = ref<string | null>(null);  
+    const isExpandedView = ref(false);
 
     // Computed Properties
     const isMobile = computed(() => navigationStore.getIsMobile); // Check if the current Device is a Mobile Device
@@ -467,6 +507,30 @@
         }
     );
 
+    watch(  
+        () => selectedAAS.value,  
+        (newAAS) => {  
+            if (newAAS && Object.keys(newAAS).length > 0) {  
+                const assetKind = newAAS.assetKind || newAAS.assetInformation?.assetKind;  
+              
+                // If selected AAS is an instance and not in expanded view  
+                if (assetKind === 'Instance' && !isExpandedView.value) {  
+                    // Find parent type (instance ID starts with type ID)  
+                    const parentType = aasListUnfiltered.value.find(item => {  
+                        const itemKind = item.assetKind || item.assetInformation?.assetKind;  
+                        return itemKind === 'Type' && newAAS.id.startsWith(item.id);  
+                    });  
+                  
+                    if (parentType) {  
+                        expandType(parentType);  
+                    }  
+                }  
+            }  
+            scrollToSelectedAAS();  
+            },  
+        { deep: true, immediate: true }  
+    );
+    
     onMounted(() => {
         if (statusCheck.value.state === true) {
             window.clearInterval(statusCheckInterval.value); // clear old interval
@@ -490,30 +554,32 @@
         navigationStore.dispatchDrawerState(false);
     }
 
-    // Function to get the AAS Data from the Registry Server
-    async function initialize(): Promise<void> {
-        listLoading.value = true;
-        fetchAasDescriptorList().then(async (aasDescriptorList: Array<any>) => {
-            let sortedList =
-                aasDescriptorList.length > 0
-                    ? aasDescriptorList.sort((a, b) => (a.id > b.id ? 1 : -1))
-                    : (await fetchAasList()).sort((a, b) => (a.id > b.id ? 1 : -1));
-
-            // Precompute lowercase search fields
-            const processedList = sortedList.map((item) => ({
-                ...item,
-                idLower: item?.id?.toLowerCase() || '',
-                idShortLower: item?.idShort?.toLowerCase() || '',
-                nameLower: nameToDisplay(item).toLowerCase(),
-                descLower: descriptionToDisplay(item).toLowerCase(),
-            }));
-
-            aasList.value = processedList;
-            aasListUnfiltered.value = processedList;
-            scrollToSelectedAAS();
-            listLoading.value = false;
-        });
-    }
+// Function to get the AAS Data from the Registry Server  
+async function initialize(): Promise<void> {  
+    listLoading.value = true;  
+    fetchAasDescriptorList().then(async (aasDescriptorList: Array<any>) => {  
+        let sortedList =  
+            aasDescriptorList.length > 0  
+                ? aasDescriptorList.sort((a, b) => (a.id > b.id ? 1 : -1))  
+                : (await fetchAasList()).sort((a, b) => (a.id > b.id ? 1 : -1));  
+  
+        // Precompute lowercase search fields - show ONLY types by default  
+        const processedList = sortedList  
+            .filter(item => item.assetKind === 'Type' || item.assetInformation?.assetKind === 'Type')  
+            .map((item) => ({  
+                ...item,  
+                idLower: item?.id?.toLowerCase() || '',  
+                idShortLower: item?.idShort?.toLowerCase() || '',  
+                nameLower: nameToDisplay(item).toLowerCase(),  
+                descLower: descriptionToDisplay(item).toLowerCase(),  
+            }));  
+  
+        aasList.value = processedList;  
+        aasListUnfiltered.value = sortedList; // Keep ALL items for filtering  
+        scrollToSelectedAAS();  
+        listLoading.value = false;  
+    });  
+} 
 
     /**
      * Updates the status of each AAS descriptor in the descriptor list.
@@ -651,6 +717,39 @@
     function createInstanceFromType(aasDescriptor: any): void {
         instanceDialog.value = true;
         aasToInstantiate.value = aasDescriptor;
+    }
+    function getTypeDisplayName(typeId: string): string {  
+        const typeAAS = aasListUnfiltered.value.find(item => item.id === typeId);  
+        return typeAAS?.idShort || typeId;  
+    }
+    function expandType(typeAAS: any): void {    
+        console.log('expandType called with:', typeAAS.id);    
+        expandedTypeId.value = typeAAS.id;    
+        isExpandedView.value = true;  
+        console.log('Setting isExpandedView to:', isExpandedView.value);    
+        filterInstancesForType(typeAAS.id);    
+    }    
+    
+    function collapseToFullList(): void {    
+        console.log('Collapsing to full list');   
+        expandedTypeId.value = null;    
+        isExpandedView.value = false;      
+        // Filter to show only types, not all items  
+        aasList.value = aasListUnfiltered.value.filter(item =>   
+            item.assetKind === 'Type' || item.assetInformation?.assetKind === 'Type'  
+        );    
+    }
+    function filterInstancesForType(typeId: string): void {    
+        console.log('Filtering instances for type:', typeId);  
+        console.log('All items in unfiltered:', aasListUnfiltered.value);  
+      
+        const instances = aasListUnfiltered.value.filter(item =>     
+            (item.assetKind === 'Instance' || item.assetInformation?.assetKind === 'Instance') &&    
+            item.id.startsWith(typeId)    
+        );    
+      
+        console.log('Found instances:', instances);  
+        aasList.value = instances;    
     }
 </script>
 
